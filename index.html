@@ -339,6 +339,14 @@ nav .nav-left { margin-inline-end: auto; }
   .modal { padding: 16px; }
   .modal label, .key-note { font-size: 14px; }
 }
+
+.contact-intro { margin: 14px 0 10px; font-size: 1rem; line-height: 1.5; }
+.contact-email { overflow-wrap: anywhere; }
+#modalBg .modal-actions .btn { min-height: 44px; text-decoration: none; }
+#formLinkHelp { margin-top: 12px; }
+#formLinkHelp label { font-size: .9rem; }
+#formLinkHelp input { font-size: 16px; }
+#formCopyStatus:not(:empty) { margin-top: 6px; }
 </style>
 
 <script>
@@ -429,12 +437,24 @@ window.addEventListener('beforeinstallprompt', function(event) {
 
 <!-- Contact modal -->
 <div class="modal-bg" id="modalBg">
-  <div class="modal glass" role="dialog" aria-modal="true">
-    <h2><span id="modalMascot"></span><span data-i18n="contactTitle"></span></h2>
+  <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="contactHeading">
+    <h2 id="contactHeading" tabindex="-1"><span id="modalMascot"></span><span data-i18n="contactTitle"></span></h2>
     <div class="contact-row b-green">🎓 <span data-i18n="ugHotline"></span>: <a href="tel:29486886">(852) 2948 6886</a></div>
     <div class="contact-row b-orange">🌍 <span data-i18n="nonLocalHotline"></span>: <a href="tel:29487654">(852) 2948 7654</a></div>
-    <div class="contact-row b-blue">✉️ <span data-i18n="email"></span>: <a href="mailto:admission@eduhk.hk">admission@eduhk.hk</a></div>
-    <form id="contactForm"><p>本頁不代收查詢。Please contact the University directly.</p><p>授課式碩士 / Taught master’s: <a href="mailto:tpgadmission@eduhk.hk">tpgadmission@eduhk.hk</a><br>Visa: <a href="mailto:stuvisa@eduhk.hk">stuvisa@eduhk.hk</a></p><button type="button" class="btn b-pink" id="closeModal" data-i18n="close"></button></form>
+    <p class="contact-intro" data-i18n="contactIntro"></p>
+    <div class="contact-row contact-email b-blue"><span data-i18n="email"></span><a href="mailto:admission@eduhk.hk">admission@eduhk.hk</a></div>
+    <div class="contact-row contact-email b-blue"><span data-i18n="taughtMastersEmail"></span><a href="mailto:tpgadmission@eduhk.hk">tpgadmission@eduhk.hk</a></div>
+    <div class="contact-row contact-email b-blue"><span data-i18n="visaEmail"></span><a href="mailto:stuvisa@eduhk.hk">stuvisa@eduhk.hk</a></div>
+    <div id="formLinkHelp" hidden>
+      <label for="enquiryAddress" data-i18n="enquiryLinkHint"></label>
+      <input id="enquiryAddress" type="url" readonly>
+      <p id="formCopyStatus" role="status"></p>
+    </div>
+    <div class="modal-actions">
+      <a id="enquiryLink" class="btn b-green" href="https://form.typeform.com/to/uaWoBTda" target="_blank" rel="noopener noreferrer" data-i18n="openEnquiryForm">填寫查詢表格（Typeform）</a>
+      <button type="button" id="copyEnquiryLink" class="btn b-green" data-i18n="copyEnquiryLink" hidden></button>
+      <button type="button" id="closeModal" class="btn b-pink" data-i18n="close"></button>
+    </div>
   </div>
 </div>
 
@@ -1271,6 +1291,12 @@ var PRESET_ANSWERS = {
    ========================================================= */
 var UI = {
   zht: {
+    contactIntro: "如有查詢，可電郵聯絡以下教大部門，或填寫 Admi 的原型表格，留下需要跟進的問題。",
+    taughtMastersEmail: "授課式碩士課程",
+    visaEmail: "學生簽證",
+    openEnquiryForm: "填寫查詢表格（Typeform）",
+    enquiryLinkHint: "請複製 Typeform 網址，在瀏覽器開啟查詢表格。",
+    copyEnquiryLink: "複製表格網址",
     mobileRole: "非官方入學助手",
     installLabel: "安裝 Admi",
     installShort: "安裝",
@@ -1359,6 +1385,12 @@ var UI = {
     ]
   },
   zhs: {
+    contactIntro: "如有查询，可通过电子邮件联系以下教大部门，或填写 Admi 的原型表格，留下需要跟进的问题。",
+    taughtMastersEmail: "授课式硕士课程",
+    visaEmail: "学生签证",
+    openEnquiryForm: "填写查询表格（Typeform）",
+    enquiryLinkHint: "请复制 Typeform 网址，在浏览器打开查询表格。",
+    copyEnquiryLink: "复制表格网址",
     mobileRole: "非官方入学助手",
     installLabel: "安装 Admi",
     installShort: "安装",
@@ -1447,6 +1479,12 @@ var UI = {
     ]
   },
   en: {
+    contactIntro: "For enquiries, email the relevant EdUHK office below or use Admi’s prototype form to request a follow-up.",
+    taughtMastersEmail: "Taught master’s programmes",
+    visaEmail: "Student visas",
+    openEnquiryForm: "Open enquiry form (Typeform)",
+    enquiryLinkHint: "Copy the Typeform link and open it in your browser to fill in the enquiry form.",
+    copyEnquiryLink: "Copy form link",
     mobileRole: "Unofficial guide",
     installLabel: "Install Admi",
     installShort: "Install",
@@ -2047,12 +2085,31 @@ function closeAll() {
   $("modalBg").classList.remove("open");
   $("settingsBg").classList.remove("open");
 }
-$("contactBtn").addEventListener("click", function() { openModal("modalBg", "modalMascot", "cfName"); });
-$("closeModal").addEventListener("click", closeAll);
-$("contactForm").addEventListener("submit", function(e) {
-  e.preventDefault();
-  closeAll();
+var enquiryLink = $("enquiryLink");
+if (window.self !== window.top) {
+  // The school embeds the page in a sandbox. Offer a URL the user can open outside it.
+  enquiryLink.hidden = true;
+  $("formLinkHelp").hidden = false;
+  $("copyEnquiryLink").hidden = false;
+  var formAddress = $("enquiryAddress");
+  formAddress.value = enquiryLink.href;
+  $("copyEnquiryLink").addEventListener("click", async function() {
+    try {
+      await navigator.clipboard.writeText(formAddress.value);
+      $("formCopyStatus").textContent = t("installCopied");
+    } catch {
+      formAddress.focus();
+      formAddress.select();
+      formAddress.setSelectionRange(0, formAddress.value.length);
+      $("formCopyStatus").textContent = t("installSelect");
+    }
+  });
+}
+$("contactBtn").addEventListener("click", function() {
+  $("formCopyStatus").textContent = "";
+  openModal("modalBg", "modalMascot", "contactHeading");
 });
+$("closeModal").addEventListener("click", closeAll);
 
 function updateKeyStatus(){
  $('customFields').hidden=!isDirect();$('serverModeFields').hidden=!SERVER;$('connectionMode').value=connectionMode;
@@ -2259,7 +2316,7 @@ toolPanel.addEventListener('click', function(event) {
   if (button && compactScreen.matches) {
     setTools(false);
     if (button.id === 'btnSettings') $('connectionMode').focus();
-    else if (button.id === 'contactBtn') $('closeModal').focus();
+    else if (button.id === 'contactBtn') $('contactHeading').focus();
     else menuButton.focus();
   }
 });
